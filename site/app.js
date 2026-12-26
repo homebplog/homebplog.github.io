@@ -42,7 +42,7 @@
      Opening the page once with #connect=<pre-filled form link> stores that link on this phone only.
      The link is never kept in this public project. The page sends nothing itself: it opens the form
      already filled in, and the person taps Submit. #connect=off removes it. Made-up data only. */
-  const FORM_KEY = S.storageKey + "-form", SAMPLE = { "Pat Test": "name", "01/31/1950": "birth", 128: "top", 78: "bottom", 72: "pulse" };
+  const FORM_KEY = S.storageKey + "-form", SAMPLE = { "Pat Test": "name", "01/31/1950": "birth", "1950-01-31": "birth", 128: "top", 78: "bottom", 72: "pulse" };
   let formLink = null;
   try { formLink = JSON.parse(localStorage.getItem(FORM_KEY)); } catch { /* none, or storage is blocked */ }
   function connect() {
@@ -51,16 +51,19 @@
     let made = null;
     try {
       const u = new URL(decodeURIComponent(m[1])), slots = {};
+      // a Microsoft form is named by "id"; a REDCap survey (any address starting "redcap.") by "s"
+      const idKey = ["forms.cloud.microsoft", "forms.office.com"].includes(u.host) ? "id" : /^redcap\./.test(u.host) && /\/surveys\/$/.test(u.pathname) ? "s" : "";
       for (const [k, v] of u.searchParams) if (SAMPLE[v.trim()]) slots[SAMPLE[v.trim()]] = k;
-      if (u.protocol === "https:" && ["forms.cloud.microsoft", "forms.office.com"].includes(u.host) && u.searchParams.get("id") && ["name", "birth", "top", "bottom", "pulse"].every(k => slots[k])) made = { base: u.origin + u.pathname, id: u.searchParams.get("id"), slots };
+      if (u.protocol === "https:" && idKey && u.searchParams.get(idKey) && ["name", "birth", "top", "bottom", "pulse"].every(k => slots[k])) made = { base: u.origin + u.pathname, idKey, id: u.searchParams.get(idKey), slots, isoDate: u.searchParams.get(slots.birth) === "1950-01-31" };
     } catch { /* not a link */ }
     if (!made && m[1] !== "off") return T.connectBad;
     formLink = made;
     try { made ? localStorage.setItem(FORM_KEY, JSON.stringify(made)) : localStorage.removeItem(FORM_KEY); } catch { /* works until the page is closed */ }
-    return made ? T.connectOn : T.connectOff;
+    return made ? fill(T.connectOn, { host: new URL(made.base).host }) : T.connectOff;
   }
   const formUrl = r => { const w = load().who || {}, v = { ...w, top: r.top, bottom: r.bottom, pulse: r.pulse };
-    return `${formLink.base}?id=${encodeURIComponent(formLink.id)}` + Object.entries(formLink.slots).filter(([k]) => v[k]).map(([k, q]) => `&${q}=${encodeURIComponent(v[k])}`).join(""); };
+    if (formLink.isoDate && w.birth) { const [m, d, y] = w.birth.split("/"); v.birth = `${y}-${m.padStart(2, 0)}-${d.padStart(2, 0)}`; }
+    return `${formLink.base}?${formLink.idKey || "id"}=${encodeURIComponent(formLink.id)}` + Object.entries(formLink.slots).filter(([k]) => v[k]).map(([k, q]) => `&${q}=${encodeURIComponent(v[k])}`).join(""); };
 
   /* ---------- readings ---------- */
   const when = r => {

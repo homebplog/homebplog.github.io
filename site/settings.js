@@ -139,7 +139,7 @@ window.BP_SETTINGS = {
     send: "Send to my clinic",
     sendCheck: "Did you tap Submit? If the form said it was submitted, you are done. If not, open it again.",
     sendAgain: "Open the form again",
-    connectOn: "This phone is now connected to the test form.", connectOff: "This phone is no longer connected to a form.",
+    connectOn: "This phone is now connected to the test form at {host}.", connectOff: "This phone is no longer connected to a form.",
     connectBad: "That form link did not work. Nothing was changed.",
     savedTitle: "Saved",
     normalRange: "Normal range",

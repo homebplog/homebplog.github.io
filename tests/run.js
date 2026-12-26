@@ -66,6 +66,14 @@ server.listen(0, async () => {
     await type(p, 118, 76); await p.waitForSelector("#send"); await p.evaluate(() => location.hash = "connect=off"); await p.waitForSelector("#top"); await type(p, 118, 76); await p.waitForSelector(".msg"); assert.equal(await p.locator("#send").count(), 0);
   });
 
+  test("a REDCap survey link works the same way", async () => {
+    const p = await open(), S = "https://redcap.example.org/surveys/?s=FAKE&nm=Pat%20Test&dob=1950-01-31&a=128&b=78&c=72";
+    await p.evaluate(() => { const s = JSON.parse(localStorage["bp-tap-demo"]); s.who.birth = "1/5/1950"; localStorage["bp-tap-demo"] = JSON.stringify(s); });
+    await p.evaluate(f => location.hash = "connect=" + encodeURIComponent(f), S); await p.waitForFunction(() => /redcap\.example\.org/.test(document.querySelector("#status").textContent)); await type(p, 141, 88, 70); await p.waitForSelector("#send");
+    assert.equal(await p.getAttribute("#send", "href"), "https://redcap.example.org/surveys/?s=FAKE&nm=Test%20Person&dob=1950-01-05&a=141&b=88&c=70");
+    await p.evaluate(f => location.hash = "connect=" + encodeURIComponent(f), S.replace("redcap.", "notredcap.")); await p.waitForFunction(() => /did not work/.test(document.querySelector("#status").textContent));
+  });
+
   /* ---- entry checks ---- */
   test("empty boxes explain what is missing", async () => { const p = await open(); await p.click("#log .big"); assert.equal(await p.innerText("#top-err"), "Please fill in this number."); assert.equal(await p.evaluate(() => document.activeElement.id), "top"); });
   test("switched and equal numbers are caught", async () => { const p = await open(); for (const [a, b] of [[80, 120], [100, 100]]) { await type(p, a, b); assert(/bigger than/.test(await p.innerText("#formErr"))); } });
