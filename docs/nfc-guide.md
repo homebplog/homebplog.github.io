@@ -69,19 +69,19 @@ Don't buy pilot cards until the project is approved and the web address is final
 
 Source: [NXP data sheet](https://www.nxp.com/docs/en/data-sheet/NTAG213_215_216.pdf), read through search results only.
 
-**Your link needs 36 bytes.** The planned address is `https://candida459.github.io/bp-tap/`.
+**Your link needs 28 bytes.** The address is `https://homebplog.github.io/`.
 
 | Part | Bytes |
 |---|---|
 | Wrapper (type + length) | 2 |
 | Record header | 4 |
 | Code for `https://` | 1 |
-| `candida459.github.io/bp-tap/` | 28 |
+| `homebplog.github.io/` | 20 |
 | End marker | 1 |
-| **Total** | **36** |
+| **Total** | **28** |
 
-- That is a quarter of an NTAG213.
-- Some blank tags also hold about 5 set-up bytes (unverified). Even then it is 41.
+- That is about a fifth of an NTAG213.
+- Some blank tags also hold about 5 set-up bytes (unverified). Even then it is 33.
 - The card holds only the link. Readings are never stored on it, so more memory adds nothing.
 
 ## 3. Do you need on-metal tags?

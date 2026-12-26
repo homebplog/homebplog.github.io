@@ -5,7 +5,7 @@ A web page for logging home blood pressure, opened by tapping a card with an NFC
 **Demo with made-up data only. Not a medical device. Do not enter real patient information.**
 All health wording is a **DRAFT that needs clinician review**.
 
-- **Page:** https://candida459.github.io/bp-tap/
+- **Page:** https://homebplog.github.io/
 - **Documents:** [proposal](docs/proposal.md) · [demo script](docs/demo-script.md) · [QI plan](docs/qi-plan.md) · [REDCap handoff](docs/redcap-handoff.md) · [NFC guide](docs/nfc-guide.md) · [clinical sources](docs/clinical-sources.md)
 - **Printable card:** [card/card.pdf](card/card.pdf)
 
@@ -28,7 +28,7 @@ Scroll to the bottom of any screen and tap **Reset demo**. The demo goes back to
 ## Write the tag
 Follow [the NFC guide, section 5](docs/nfc-guide.md#5-write-test-then-lock). Locking a tag is **permanent**. Do it last, after the design and address are final.
 
-**Do not rename this repository or the GitHub account after writing tags.** The address would change and the cards would stop working.
+**Do not rename this repository or the `homebplog` organization after writing tags.** The address would change and the cards would stop working.
 
 ## Turn the page on (once)
 1. Merge the work into `main`.
