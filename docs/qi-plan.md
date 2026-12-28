@@ -29,7 +29,7 @@ By week 18 of the project, at least 60% of enrolled patients will log a home blo
 ## Recommendation
 **Make feasibility the main measure:** the share of enrolled patients who log on at least 7 of 14 days. It needs no "before," so the biggest weakness goes away. Count everyone enrolled, including those who never tap.
 
-**Keep the before-and-after as a secondary measure, but make it like-for-like.** At two weeks, ask the same question again, with "write it down or log it." Compare answer with answer. Draft wording for both surveys is in [surveys.docx](surveys.docx); it asks about days, to match the aim. Report the REDCap count separately.
+**Keep the before-and-after as a secondary measure, but make it like-for-like.** At two weeks, ask the same question again, with "write it down or log it." Compare answer with answer. Draft wording for both surveys is in [surveys.docx](surveys.docx); it asks about days, to match the aim. The same file has a short before and after survey for clinic doctors outside the project team. Report the REDCap count separately.
 
 **Check a sample.** Where the cuff has a memory, compare its count with the log. Shared cuffs and wrong clock settings limit this.
 
