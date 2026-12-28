@@ -12,7 +12,7 @@
 - *Say:* "Many patients know their pressure is high. The hard part is writing it down and bringing it in. This card is meant to remove that step. Everything here is made up."
 
 **0:12 – First tap: set up once**
-- *Do:* hold the phone to the card. Tap the notification if one appears. Type the made-up name **Pat Test** and birth date **01/31/1950**. Tick the box, then **Finish setup**. The "How to measure" steps open once: scroll through them and tap **I am ready**.
+- *Do:* hold the phone to the card. Tap the notification if one appears. Choose **English**. Type the made-up name **Pat Test** and birth date **01/31/1950**. Tick the box, then **Finish setup**. The "How to measure" steps open once: scroll through them and tap **I am ready**.
 - *Say:* "The first tap sets the card up. The patient does this once. The person shown is made up."
 
 **0:27 – Second tap: log a reading**
@@ -77,3 +77,6 @@ In a brief search I found small studies, such as a [21-patient heart failure pil
 
 **Do we need the IRB?**
 We need our institution's QI/IRB determination before involving patients. I haven't assumed the answer.
+
+**What about patients who don't read English?**
+The first screen offers English, Spanish and Arabic, and the globe button changes it later. The doctor's page always stays in English. Claude wrote these translations as a draft, so a qualified medical translator must check them before any patient uses them. The REDCap page that opens for Submit is still in English.

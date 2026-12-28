@@ -20,9 +20,11 @@ h1:focus-visible,dialog h2:focus-visible{outline:0!important}
 .num i{font-style:normal;font-weight:400;opacity:.75;margin:0 .06em}
 
 .demo{position:sticky;top:0;z-index:5;background:var(--demoBg);color:var(--demoInk);font:600 1rem/1.25 var(--body);padding:.45rem var(--gut);text-align:center}
-header{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:.4rem var(--gut) 0;max-width:70rem;margin:auto}
+header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.3rem 1rem;padding:.4rem var(--gut) 0;max-width:70rem;margin:auto}
 .clinic,.homebtn{display:inline-flex;align-items:center;gap:.4rem;min-height:2.75rem;font-weight:700;text-decoration:none}
 .homebtn{border:2px solid var(--ink);border-radius:999px;padding:.25rem 1rem}[data-screen=home] .homebtn{display:none}
+.tools{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center}.langbtn{display:inline-flex;align-items:center;justify-content:center;gap:.4rem;min-width:2.75rem;min-height:2.75rem;border:2px solid var(--ink);border-radius:999px;padding:.25rem .5rem;font-weight:700;text-decoration:none;white-space:nowrap}
+.langbtn span{display:none}[data-screen=home] .langbtn,[data-screen=setup] .langbtn{padding:.25rem 1rem}[data-screen=home] .langbtn span,[data-screen=setup] .langbtn span{display:inline}[data-screen=language] .tools{display:none}
 main{padding:.9rem var(--gut) 1.5rem;max-width:70rem;margin:auto}
 footer{padding:0 var(--gut) 2rem;text-align:center}
 
@@ -149,7 +151,11 @@ h1,h2,legend,caption{letter-spacing:-.01em}
 .agree{display:flex;align-items:center;gap:.9rem;margin-top:1.1rem;min-height:3.6rem;padding:.8rem;background:var(--topBlock);border-radius:14px;font-size:1.25rem;font-weight:600;line-height:1.3;cursor:pointer}
 .agree input{flex:none;width:2.75rem;height:2.75rem;accent-color:var(--action)}
 .ready{display:flex;align-items:center;gap:.6rem;margin:.6rem 0;padding:.8rem;background:var(--good);border-radius:14px;font-weight:600;line-height:1.3}
-[data-screen=setup] .homebtn{visibility:hidden}
+[data-screen=setup] .homebtn{display:none}
+.asks span{display:block;font-size:1.45rem;line-height:1.35}.pick{min-height:4.6rem;font-size:1.5rem;gap:.5rem}
+/* Arabic: the joined letters need no spacing change; numbers and pictures keep their left-to-right order */
+:lang(ar),:lang(ar) *{letter-spacing:0!important}svg{direction:ltr}.avg .num{justify-self:start}#mailText{unicode-bidi:plaintext}
+:lang(es) .urgent ul{columns:1!important}@media(max-width:319px){.urgent ul{columns:1!important}}
 .who-field .err:not(:empty){margin-top:.5rem}
 /* test form: once sending is offered it is the main button, the others step back */
 .send{border:3px solid var(--ink);border-radius:var(--r);padding:1rem;margin-bottom:.4rem}.send h2{display:flex;align-items:center;gap:.4rem;font-size:1.5rem}.send p{margin:.2rem 0 .8rem;font-weight:600}.sent{background:var(--good)}.sent p{margin-bottom:0}
@@ -166,4 +172,5 @@ h1,h2,legend,caption{letter-spacing:-.01em}
 
 /* older phones: pop-up boxes, and spacing where flex "gap" is missing */
 dialog.old{display:block;position:fixed;z-index:9;top:5%;left:0;right:0;margin:auto;max-height:90%;max-height:90vh;box-shadow:0 0 0 100vmax rgba(0,0,0,.65)}
-@supports not (inset:0){.homebtn .i,.savedline .i,.lab .i,.back .i,.ready .i,.staff .i,.tips .i,.warnline .i,.noflags .i,.flags h2 .i,.send h2 .i,.row .i{margin-inline-end:.45rem}.row span,.agree span{margin-inline-start:.5rem}}
+@supports not (inset:0){.homebtn .i,.pick .i,.savedline .i,.lab .i,.back .i,.ready .i,.staff .i,.tips .i,.warnline .i,.noflags .i,.flags h2 .i,.send h2 .i,.row .i{margin-inline-end:.45rem}.row span,.agree span{margin-inline-start:.5rem}}
+@supports not (inset:0){.tools .homebtn{margin-inline-start:.5rem}[data-screen=home] .langbtn span,[data-screen=setup] .langbtn span{margin-inline-start:.4rem}}

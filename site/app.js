@@ -1,10 +1,8 @@
 /* How the page works. You should not need to edit this file: see settings.js. */
 (() => {
   "use strict";
-  const S = window.BP_SETTINGS, T = S.text[S.language];
-  const root = document.documentElement;
-  root.lang = S.language;
-  root.dir = S.direction[S.language] || "ltr";
+  const S = window.BP_SETTINGS, root = document.documentElement;
+  let T = S.text[S.language], shown = "";   // T: the words of the language on screen now
   for (const [k, v] of Object.entries({ ...S.colors, ...S.fonts })) root.style.setProperty("--" + k, v);
 
   const $ = id => document.getElementById(id);
@@ -13,6 +11,21 @@
   const facts = { phone: S.clinicPhone, goalTop: Q.goal.top, goalBottom: Q.goal.bottom, maxTop: Q.veryHigh.top, maxBottom: Q.veryHigh.bottom,
     lowTop: Q.low.top, lowBottom: Q.low.bottom, normalTopMax: Q.elevated.top - 1, normalBottomMax: Q.goal.bottom - 1, pulseMin: U.pulse[0], pulseMax: U.pulse[1] };
   const fill = (s, v = {}) => s.replace(/\{(\w+)\}/g, (_, k) => k in v ? v[k] : k in facts ? facts[k] : "");
+  /* ---------- language: chosen on the first tap, kept on this phone ---------- */
+  const digits = s => s.replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d));   // an Arabic keyboard may type its own digits
+  const LANG_KEY = S.storageKey + "-lang";
+  let lang = "";
+  try { lang = localStorage.getItem(LANG_KEY) || ""; } catch (e) { /* storage is blocked */ }
+  if (!S.languages.includes(lang)) lang = S.languages.length > 1 ? "" : S.languages[0];
+  let fDay, fWeek, fClock;
+  function speak(code) {
+    if (code === shown) return;
+    shown = code; T = S.text[code]; root.lang = code; root.dir = S.direction[code] || "ltr";
+    facts.phone = root.dir === "rtl" ? "\u2066" + S.clinicPhone + "\u2069" : S.clinicPhone;   // keeps the phone number the right way round
+    const f = o => new Intl.DateTimeFormat(S.dates[code] || code, o);
+    fDay = f({ month: "short", day: "numeric" }); fWeek = f({ weekday: "short", month: "short", day: "numeric" }); fClock = f({ hour: "numeric", minute: "2-digit" });
+    if ($("main")) frame();
+  }
   const t = (k, v) => esc(fill(T[k], v));
 
   /* ---------- storage: falls back to memory if the phone blocks it ---------- */
@@ -100,10 +113,8 @@
   const flagged = r => rangeOf(r).flag || (pulseOdd(r) ? "pulse" : "");
   const bp = r => r.top + "/" + r.bottom;
 
-  const fmt = o => new Intl.DateTimeFormat(S.language, o);
-  const fDay = fmt({ month: "short", day: "numeric" }), fWeek = fmt({ weekday: "short", month: "short", day: "numeric" }),
-        fClock = fmt({ hour: "numeric", minute: "2-digit" }),
-        fTime = { format: d => fClock.format(d).replace(/\s/g, "\u00a0") };
+  const fTime = { format: d => fClock.format(d).replace(/\s/g, "\u00a0") };
+  const stamp = d => dayName(d) + (shown === "ar" ? "، " : ", ") + fTime.format(d);
   const dayName = d => {
     const n = new Date(), mid = x => new Date(x.getFullYear(), x.getMonth(), x.getDate());
     const diff = Math.round((mid(n) - mid(d)) / 864e5);
@@ -117,7 +128,7 @@
     low: '<path d="M12 4v15M5.500 12.500 12 19l6.500-6.500"/>',
     ok: '<path d="M4 12.500 9.500 18 20 6.500"/>',
     info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.200v.4"/>',
-    home: '<path d="M3 11.500 12 4l9 7.500M6 9.500V20h12V9.500"/>', go: '<path d="m9 5 7 7-7 7"/>', back: '<path d="m15 5-7 7 7 7"/>',
+    globe: '<circle cx="12" cy="12" r="9.500"/><path d="M2.500 12h19M12 2.500c5 5.500 5 13.500 0 19M12 2.500c-5 5.500-5 13.500 0 19"/>', home: '<path d="M3 11.500 12 4l9 7.500M6 9.500V20h12V9.500"/>', go: '<path d="m9 5 7 7-7 7"/>', back: '<path d="m15 5-7 7 7 7"/>',
     up: '<path d="M12 20V5M5.500 11.500 12 5l6.500 6.500"/>'
   };
   const icon = (n, c = "") => `<svg class="i ${c}" viewBox="0 0 24 24" aria-hidden="true">${ICON[n]}</svg>`;
@@ -162,7 +173,7 @@
       const i = e.target.dataset && e.target.dataset.i; if (i == null) return;
       host.querySelectorAll(".bar").forEach((b, j) => b.classList.toggle("on", j == i));
       const r = list[i], out = $("chartSay");
-      if (out) out.innerHTML = `${num(r)} ${esc(dayName(r.date))}, ${esc(fTime.format(r.date))} ${flagTag(r)}`;
+      if (out) out.innerHTML = `${num(r)} ${esc(stamp(r.date))} ${flagTag(r)}`;
     };
   }
   const chartBlock = () => `<figure class="chart"><figcaption><b>${t("chartTitle")}</b>
@@ -173,7 +184,7 @@
     const order = { high: 0, low: 1, pulse: 2 }, f = list.filter(flagged).sort((a, b) => order[flagged(a)] - order[flagged(b)]), more = f.length - 4;
     const shown = more > 0 ? f.slice(0, 4) : f;
     return f.length ? `<section class="flags"><h2>${icon("warn")}${t("flagTitle")}</h2><ul>${shown.map(r =>
-      `<li>${num(r)}<span>${flagTag(r)} ${esc(dayName(r.date))}, ${esc(fTime.format(r.date))}</span></li>`).join("")}</ul>${more > 0 ? `<p>${t("flagMore", { n: more })}</p>` : ""}</section>`
+      `<li>${num(r)}<span>${flagTag(r)} ${esc(stamp(r.date))}</span></li>`).join("")}</ul>${more > 0 ? `<p>${t("flagMore", { n: more })}</p>` : ""}</section>`
       : `<p class="noflags">${icon("ok")}${t("noFlags")}</p>`;
   };
   const summary = list => {
@@ -194,11 +205,22 @@
     cuff: () => `<svg class="pic" dir="ltr" viewBox="0 0 270 152" role="img" aria-label="${t("howCuffAlt")}"><rect x="25" y="1.5" width="220" height="149" rx="16" fill="#4b4453"/><rect x="38" y="11" width="194" height="130" rx="8" fill="#dfe8d8"/>${[["SYS", 128, 37, 35], ["DIA", 78, 87, 35], ["PULSE", 72, 128, 24]].map(([l, n, y, z]) => `<text x="50" y="${y}" font-size="14">${l}</text><text x="196" y="${y + 8}" text-anchor="end" font-size="${z}">${n}</text>`).join("")}<g fill="none" stroke="#b3141d" stroke-width="4"><rect x="104" y="14" width="106" height="40" rx="19"/><rect x="104" y="64" width="106" height="40" rx="19"/></g></svg>`
   };
   const screens = {
+    /* the first thing a new phone shows, and what the globe button opens */
+    language() {
+      return { title: T.chooseLanguage, html: `<div class="setup"><h1 tabindex="-1" class="asks">${S.languages.map(c => `<span lang="${c}" dir="${S.direction[c]}">${esc(S.text[c].chooseLanguage)}</span>`).join("")}</h1>
+        <div class="acts">${S.languages.map(c => `<button class="second pick" data-lang="${c}" lang="${c}">${lang === c ? icon("ok") : ""}${esc(S.text[c].langName)}</button>`).join("")}</div></div>`,
+        after() {
+          document.querySelectorAll("[data-lang]").forEach(b => { b.onclick = () => {
+            lang = b.dataset.lang; try { localStorage.setItem(LANG_KEY, lang); } catch (e) { /* works until the page is closed */ }
+            go(before);
+          }; });
+        } };
+    },
     /* the first tap: a test sign-up. What is typed stays on this phone and "Reset demo" erases it */
     setup() {
       const box = (k, more) => `<div class="who-field"><label for="su-${k}">${t(k + "Label")}</label><input id="su-${k}" type="text" autocomplete="off" ${more} aria-describedby="su-demo su-${k}-err"><p class="err" id="su-${k}-err"></p></div>`;
       return { title: T.setupTitle, html: `<form id="setup" class="setup" novalidate><h1 tabindex="-1">${t("setupTitle")}</h1><p class="body">${t("setupBody")}</p><p class="staff">${icon("info")}<span>${t("setupStaff")}</span></p>
-        <p class="hint" id="su-demo"><b>${t("setupDemo")}</b></p>${box("name", 'maxlength="60" autocapitalize="words"')}${box("birth", `inputmode="numeric" maxlength="10" placeholder="${t("birthHint")}"`)}
+        <p class="hint" id="su-demo"><b>${t("setupDemo")}</b></p>${box("name", 'maxlength="60" autocapitalize="words"')}${box("birth", `inputmode="numeric" maxlength="10" dir="ltr" placeholder="${t("birthHint")}"`)}
         <label class="agree"><input type="checkbox" id="agree" aria-describedby="agree-err"><span>${t("setupAgree")}</span></label><p class="err" id="agree-err"></p>
         <button class="big">${t("setupDone")}</button></form>`,
         after() {
@@ -207,6 +229,7 @@
           ids.forEach(id => { $(id).oninput = e => {
             say(id, "");
             // add the slashes while typing forward, never while deleting
+            if (id === "su-birth" && /[٠-٩]/.test(e.target.value)) e.target.value = digits(e.target.value);
             if (id === "su-birth" && !/^delete/.test(e.inputType || "")) { const d = e.target.value.replace(/\D/g, "").slice(0, 8); if (/^[\d/]*$/.test(e.target.value) && !/^\d\//.test(e.target.value) && !/^\d\d\/\d\//.test(e.target.value)) e.target.value = d.length > 4 ? `${d.slice(0, 2)}/${d.slice(2, 4)}/${d.slice(4)}` : d.length > 2 ? `${d.slice(0, 2)}/${d.slice(2)}` : d; }
           }; });
           $("setup").onsubmit = e => {
@@ -243,7 +266,7 @@
           const form = $("log");
           FIELDS.forEach(k => {
             $(k).oninput = e => {
-              e.target.value = draft[k] = e.target.value.replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/\D/g, "").slice(0, 3);
+              e.target.value = draft[k] = digits(e.target.value).replace(/\D/g, "").slice(0, 3);
               clearErr(k); showActive();
             };
             $(k).onfocus = () => { active = k; showActive(); };
@@ -273,7 +296,7 @@
         : `<section class="send"><h2>${icon("warn")}${t("sendTitle")}</h2><p id="sendSay">${t(r.opened ? "sendCheck" : "sendBody")}</p><a class="big" id="send" target="_blank" rel="noopener noreferrer" href="${esc(formUrl(r))}">${t(r.opened ? "sendAgain" : "send")}</a></section>`;
       return { title: T.savedTitle, html: `<div class="msg m-${id} tone-${tone}"><h1 tabindex="-1" class="savedline">${icon("ok")}${t("savedTitle")}</h1>
         <div class="result"><p class="big-num">${num(r)}</p><p class="lab">${icon(rangeIcon[id])}${esc(m.label)}</p>
-        <p class="meta">${esc(dayName(when(r)))}, ${esc(fTime.format(when(r)))}${r.pulse ? ". " + t("pulseIs", { n: r.pulse }) : ""}</p>${m.emergency ? "" : normal}</div>
+        <p class="meta">${esc(stamp(when(r)))}${r.pulse ? ". " + t("pulseIs", { n: r.pulse }) : ""}</p>${m.emergency ? "" : normal}</div>
         ${m.note ? `<p class="note">${esc(m.note)}</p>` : ""}${emergency(m)}${m.calm ? `<section class="calm"><h2>${esc(m.calmTitle)}</h2><p>${esc(fill(m.calm))}</p></section>` : ""}
         ${extra.map(x => `<p class="body">${esc(fill(x, { pulse: r.pulse }))}</p>`).join("")}${m.call ? callBlock() : ""}${m.emergency ? normal : ""}
         <div class="acts">${send}<a class="big" href="#">${t("done")}</a><a class="second" href="#readings">${t("seeReadings")}</a>
@@ -285,7 +308,7 @@
       if (!list.length) return { title: T.readingsTitle, html: `<h1 tabindex="-1">${t("readingsTitle")}</h1><p class="body">${t("emptyList")}</p><a class="big" href="#">${t("logTitle")}</a>` };
       return { title: T.readingsTitle, html: `<h1 tabindex="-1">${t("readingsTitle")}</h1>
         <div class="cols"><div>${summary(list)}<a class="big" href="#doctor">${t("showDoctor")}</a>${flagsBlock(list)}${chartBlock()}</div>
-        <section class="list"><h2>${t("listTitle")}</h2><ul>${list.map(r => `<li>${num(r)}<span class="d">${esc(dayName(r.date))}, ${esc(fTime.format(r.date))}${r.pulse ? `<br>${t("pulseIs", { n: r.pulse })}` : ""} ${flagTag(r)}</span>
+        <section class="list"><h2>${t("listTitle")}</h2><ul>${list.map(r => `<li>${num(r)}<span class="d">${esc(stamp(r.date))}${r.pulse ? `<br>${t("pulseIs", { n: r.pulse })}` : ""} ${flagTag(r)}</span>
         <button class="quiet" data-del="${esc(r.id)}" aria-label="${t("delLabel", { bp: bp(r), day: dayName(r.date) })}">${t("del")}</button></li>`).join("")}</ul></section></div>` };
     },
     doctor() {
@@ -371,13 +394,15 @@
 
   /* ---------- moving between screens ---------- */
   const go = name => { if (location.hash.slice(1) === name) render(); else location.hash = name; };
-  let first = true;
+  let first = true, before = "";   // before: the screen to return to after choosing a language
   function render(keepPlace) {
     const box = $("ask"); if (box.open) { box.onclose = null; box.close(); }   // browser Back while asking
     keepPlace = keepPlace === true; const y = scrollY;
-    const name = !load().ready ? "setup" : location.hash.slice(1).replace("setup", "") || "home";
+    const hash = location.hash.slice(1), name = !load().ready ? (!lang || hash === "language" ? "language" : "setup") : hash.replace("setup", "") || "home";
+    speak(name === "doctor" ? S.language : lang || S.language);   // the doctor's page is always in English
     const v = (Object.prototype.hasOwnProperty.call(screens, name) && screens[name]()) || null;
     if (!v) { history.replaceState(null, "", location.pathname + location.search); if (name !== "home") return render(); }
+    if (name !== "language") before = name === "home" || name === "setup" ? "" : name;
     const main = $("main");
     main.className = "v-" + name; document.body.dataset.screen = name; main.innerHTML = v.html;
     document.title = v.title + " | " + S.clinicName;
@@ -390,22 +415,27 @@
     first = false;
   }
 
-  document.body.insertAdjacentHTML("afterbegin", `<p class="demo" role="note">${t("demoLabel")}</p>
-    <header><a class="clinic" href="#" aria-label="${t("homeLabel", { clinic: S.clinicName })}">${esc(S.clinicName)}</a><a class="homebtn" href="#">${icon("home")}${t("home")}</a></header><p id="storageNote" class="warnline" hidden>${t("storageOff")}</p><main id="main"></main>
-    <footer><button class="quiet" id="reset">${t("reset")}</button></footer><p id="status" role="status"></p><dialog id="ask" aria-labelledby="askTitle"></dialog>`);
+  /* the words around every screen, redone when the language changes */
+  function frame() {
+    document.querySelector(".demo").textContent = T.demoLabel; $("storageNote").textContent = T.storageOff; $("reset").textContent = T.reset;
+    document.querySelector("header").innerHTML = `<a class="clinic" href="#" aria-label="${t("homeLabel", { clinic: S.clinicName })}">${esc(S.clinicName)}</a><span class="tools">${S.languages.length > 1 ? `<a class="langbtn" href="#language" aria-label="${t("changeLanguage")}">${icon("globe")}<span>${t("langName")}</span></a>` : ""}<a class="homebtn" href="#">${icon("home")}${t("home")}</a></span>`;
+  }
+  document.body.insertAdjacentHTML("afterbegin", `<p class="demo" role="note"></p>
+    <header></header><p id="storageNote" class="warnline" hidden></p><main id="main"></main>
+    <footer><button class="quiet" id="reset"></button></footer><p id="status" role="status"></p><dialog id="ask" aria-labelledby="askTitle"></dialog>`);
   /* phones too old for pop-up boxes get a plain version of the same thing */
   if (!$("ask").showModal) { const d = $("ask"); d.open = false; d.className = "old"; d.hidden = true; d.showModal = () => { d.open = true; d.hidden = false; const h = d.querySelector("h2"); if (h) h.focus(); }; d.close = () => { d.open = false; d.hidden = true; if (d.onclose) d.onclose(); }; }
   $("reset").onclick = () => {
     // like a brand-new phone, except that a connected form stays connected
     try { Object.keys(localStorage).filter(k => k.startsWith(S.storageKey) && k !== FORM_KEY).forEach(k => localStorage.removeItem(k)); } catch (e) { /* storage is blocked */ }
-    card = ""; memory = freshState(); store(); justReady = false; clearDraft();
-    if (location.hash) location.hash = ""; else render();
-    scrollTo(0, 0); toast(T.resetDone);
+    card = ""; if (S.languages.length > 1) lang = ""; memory = freshState(); store(); justReady = false; clearDraft();
+    const said = T.resetDone; if (location.hash) location.hash = ""; else render();
+    scrollTo(0, 0); toast(said);
   };
   document.addEventListener("click", e => {
     const b = e.target.closest("[data-del]"); if (!b) return;
     const r = load().items.find(x => x.id === b.dataset.del);
-    ask({ title: T.delTitle, body: `<p class="big-num">${num(r)}</p><p>${esc(dayName(when(r)))}, ${esc(fTime.format(when(r)))}</p>`, yes: T.delYes, no: T.delNo }, () => {
+    ask({ title: T.delTitle, body: `<p class="big-num">${num(r)}</p><p>${esc(stamp(when(r)))}</p>`, yes: T.delYes, no: T.delNo }, () => {
       const i = [...document.querySelectorAll(".list [data-del]")].indexOf(b);
       const st = load(); st.items = st.items.filter(x => x.id !== r.id); if (st.last === r.id) st.last = null; store();
       if (location.hash === "#saved") go(""); else { render(true); const all = document.querySelectorAll(".list [data-del]"); (all[Math.min(i, all.length - 1)] || document.querySelector("h1")).focus({ preventScroll: true }); }
@@ -424,5 +454,6 @@
   addEventListener("storage", refresh); addEventListener("pageshow", e => { if (e.persisted) refresh(); }); document.addEventListener("visibilitychange", refresh);
   let w = innerWidth;
   addEventListener("resize", () => { if (innerWidth !== w && $("chart")) { w = innerWidth; chart($("chart")); } });
+  speak(lang || S.language);
   const said = connect(); readCard(); load(); markSent(); render(); if (said) toast(said);
 })();
