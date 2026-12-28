@@ -29,14 +29,14 @@ By week 18 of the project, at least 60% of enrolled patients will log a home blo
 ## Recommendation
 **Make feasibility the main measure:** the share of enrolled patients who log on at least 7 of 14 days. It needs no "before," so the biggest weakness goes away. Count everyone enrolled, including those who never tap.
 
-**Keep the before-and-after as a secondary measure, but make it like-for-like.** At two weeks, ask the same question again, with "write it down or log it." Compare answer with answer. Report the REDCap count separately.
+**Keep the before-and-after as a secondary measure, but make it like-for-like.** At two weeks, ask the same question again, with "write it down or log it." Compare answer with answer. Draft wording for both surveys is in [surveys.docx](surveys.docx); it asks about days, to match the aim. Report the REDCap count separately.
 
 **Check a sample.** Where the cuff has a memory, compare its count with the log. Shared cuffs and wrong clock settings limit this.
 
 *Stronger but slower option:* two weeks of cuff-memory or paper counts before giving out the card. It adds work and dropout, so I would save it for a larger study.
 
 ## Other measures
-- **Ease of use:** System Usability Scale at two weeks. A score of 68 is the usual average, and a [review of health apps](https://doi.org/10.2196/37290) supports using it. With 30 to 50 replies, expect a margin of about ±4 to 5 points (my calculation, using that review's spread of 14).
+- **Ease of use:** one plain question in the draft survey. Optional, for a score that can be compared with other tools: the 10-question System Usability Scale at two weeks. A score of 68 is the usual average, and a [review of health apps](https://doi.org/10.2196/37290) supports using it. With 30 to 50 replies, expect a margin of about ±4 to 5 points (my calculation, using that review's spread of 14).
 - **Optional, refill turnaround:** request time to completion time, from existing timestamps only. If refills stay as patient emails, the only timestamps are in the inbox. Drop it if someone would have to record times by hand.
 - **Exploratory only, blood pressure control:** the pilot is too small, short and uncontrolled to draw conclusions.
 
@@ -69,5 +69,5 @@ Report cycles 1 and 2 separately if the design changes.
 ## Fairness
 - Track who could not take part and why: no smartphone, no cuff, language, vision or dexterity. Confirm the determination allows this.
 - Use professionally translated pages, not automatic translation, for the clinic's most common languages.
-- Offer large text, a QR code and a paper log.
+- Offer large text and a QR code. A paper log is not part of this project.
 - Requiring a cuff leaves out people who may need help most. Don't generalize to them.
