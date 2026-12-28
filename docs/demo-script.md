@@ -12,12 +12,12 @@
 - *Say:* "Many patients know their pressure is high. The hard part is writing it down and bringing it in. This card is meant to remove that step. Everything here is made up."
 
 **0:12 – First tap: set up once**
-- *Do:* hold the phone to the card. Tap the notification if one appears. Type the made-up name **Pat Test** and birth date **01/31/1950**. Tick the box, then **Finish setup**.
+- *Do:* hold the phone to the card. Tap the notification if one appears. Type the made-up name **Pat Test** and birth date **01/31/1950**. Tick the box, then **Finish setup**. The "How to measure" steps open once: scroll through them and tap **I am ready**.
 - *Say:* "The first tap sets the card up. The patient does this once. The person shown is made up."
 
 **0:27 – Second tap: log a reading**
-- *Do:* tap the card again. It opens straight to logging. Enter Top number **118**, Bottom number **76**. Tap **Save my reading**.
-- *Say:* "Every later tap comes straight here. No app and no password. Two numbers and one button."
+- *Do:* tap the card again. It opens straight to logging. With the big buttons, enter **118**, tap **Next**, enter **76**, tap **Next**, then **Save**. (You can also tap any box.)
+- *Say:* "Every later tap comes straight here. No app and no password. Two numbers and big buttons."
 
 **0:45 – Saved screen**
 - *Do:* pause on the message.

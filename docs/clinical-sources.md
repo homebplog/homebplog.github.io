@@ -41,6 +41,21 @@ Goals are individual. Whether the guideline sets a separate goal for *home* aver
 - With symptoms: call 911. Don't wait to see if it comes down.
 - Symptoms: chest pain, shortness of breath, back pain, numbness, weakness, change in vision, difficulty speaking.
 
+## How to measure at home (the "How to measure" page)
+**READ on 2026-12-28:** [American Heart Association](https://www.heart.org/en/health-topics/high-blood-pressure/understanding-blood-pressure-readings/monitoring-your-blood-pressure-at-home) (last reviewed Aug 14, 2025) and [CDC](https://www.cdc.gov/high-blood-pressure/measure/index.html) (reviewed Oct 13, 2026).
+
+| On our page | AHA | CDC |
+|---|---|---|
+| No smoking, caffeine or exercise for 30 minutes before | Yes | Yes. Its tips also say no food or drink |
+| Use the bathroom first | Yes | Yes |
+| Same time every day | Yes | Yes |
+| Back supported, feet flat, legs not crossed | "Sit correctly," no detail in the text | Yes |
+| Arm on a table, cuff at heart level | Yes | Yes ("chest height") |
+| Cuff on bare upper arm, just above the elbow | Yes | Yes (does not mention the elbow) |
+| Rest 5 minutes, do not talk | Yes | Yes |
+| Do not use the phone | Yes | Not mentioned |
+| 2 readings, 1 minute apart | Yes | 1 or 2 minutes |
+
 ## Low
 **UNVERIFIED** ([AHA page](https://www.heart.org/en/health-topics/high-blood-pressure/the-facts-about-high-blood-pressure/low-blood-pressure-when-blood-pressure-is-too-low))
 - Low is below 90/60.

@@ -32,6 +32,12 @@ The card holds the same link every time. REDCap, not the card, knows whether set
 
 **Seen in search summaries on 2026-12-23, not opened (UNVERIFIED):** Survey Login can ask for up to three details before a survey opens, but not on a public survey link. A repeating survey can offer a button to add another response, and alerts can send a link to a new entry. **Not confirmed:** that one fixed link can open a new blank entry every day. This is the most important question below (numbers 2 and 5).
 
+## What the demo page can now do (made-up data only)
+- **One code per card.** A card can hold the page address plus a code, like `#K7QM-4XPD`. The page keeps that code, sends it to the form if the form has a field for it, and gets it back at the next tap even if the browser was cleared.
+- **Connecting the code field.** In the pre-filled link used once to connect a phone, put `TEST-CODE` in the card code field, next to the other sample answers.
+- **"Sent!" message.** In REDCap, Survey Settings > Survey Termination Options has "Redirect to a URL" (seen in [another project's setup guide](https://samply.uni-konstanz.de/docs/integrations/redcap), not tested here). Set it to this page's address plus `#sent`. The page says "Sent!" only when REDCap sends the person back after Submit.
+- **Still open:** the code is a label, not a password. Flagging a second sign-up on the same card has to happen in REDCap.
+
 ## The main risk: the link is a key
 A unique link on a card is a "bearer key." **Anyone holding the card, or a copy of the link, can open it.** They might see readings, add false ones or request a refill.
 - Print no name, birth date or record number on the card.

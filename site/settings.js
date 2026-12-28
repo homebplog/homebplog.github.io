@@ -100,12 +100,13 @@ window.BP_SETTINGS = {
     back: "Back",
     home: "Home",
     callClinic: "Call the clinic: {phone}",
-    afterHours: "No answer? Leave a message with your name, phone number and reading, and ask for a doctor to call you. If you feel very sick, do not wait for a call back. Call 911.",   // DRAFT: confirm how often messages are checked
+    afterHours: "No answer? Leave a message with your name, phone number and reading, and ask for a doctor to call you. If you feel very sick, call 911 instead.",   // DRAFT: confirm how often messages are checked
     homeLabel: "{clinic}, go to home",
 
     /* First tap: a test sign-up, kept on this phone only. DRAFT: the real consent wording needs privacy and QI/IRB review. */
     setupTitle: "Welcome! Set up your card",
     setupBody: "You only do this once.",
+    setupStaff: "This card is for patients. Clinic staff: please do not sign up here.",
     nameLabel: "Your name", birthLabel: "Your date of birth",
     setupDemo: "This is a demo. Please use a made-up name and date.",
     birthHint: "MM/DD/YYYY",
@@ -113,13 +114,27 @@ window.BP_SETTINGS = {
     setupAgree: "I agree to share my readings with my clinic.",
     setupNeedAgree: "Please check the box to go on.",
     setupDone: "Finish setup",
-    setupReady: "Your card is ready. From now on, a tap opens this page.",
+    setupReady: "Your card is ready.",
+
+    /* How to measure. Shown once after setup, then from the link under the number buttons.
+       DRAFT: needs clinician review. Based on the AHA and CDC home blood pressure pages, see docs/clinical-sources.md. */
+    howLink: "How to measure your blood pressure the right way",
+    howTitle: "How to measure your blood pressure the right way",
+    howGroups: [
+      { title: "Before you start", items: ["Do not smoke, drink coffee or other caffeine, or exercise for 30 minutes before.", "Use the bathroom first.", "Check at the same time every day."] },
+      { title: "Sit the right way", picture: "sit", items: ["Back against the chair.", "Feet flat on the floor. Do not cross your legs.", "Arm resting on a table, with the cuff as high as your heart.", "Cuff on your bare upper arm, just above the elbow. Not over clothes.", "Rest for 5 minutes."] },
+      { title: "While you check", items: ["Stay still. Do not talk or use your phone.", "Check 2 times, 1 minute apart. Log both."] },
+      { title: "Read your cuff", picture: "cuff", items: ["The top number is the bigger one. It may say SYS.", "The bottom number is the smaller one. It may say DIA.", "Your cuff may look different."] }
+    ],
+    howSitAlt: "A person sitting at a table, back against the chair, feet flat, arm resting on the table with the cuff on the upper arm.",
+    howCuffAlt: "A cuff screen with 128 next to SYS, 78 next to DIA, and 72 next to PULSE.",
+    howDone: "I am ready",
 
     logTitle: "Log your blood pressure",
     topLabel: "Top number", topHint: "SYS on cuff",
     bottomLabel: "Bottom number", bottomHint: "DIA on cuff",
     pulseLabel: "Pulse", pulseHint: "Optional",
-    save: "Save my reading",
+    typingHere: "Typing here", keys: "Number buttons", erase: "Erase", next: "Next", save: "Save",
     seeReadings: "My readings",
     lastReading: "Last one: {bp}, {day}",
     noReadings: "No readings yet",
@@ -135,16 +150,17 @@ window.BP_SETTINGS = {
     rightNo: "No, let me fix it",
 
     // only shown on a phone that was connected to a test form
-    sendBody: "This reading is only on this phone. To send it, open the form and tap Submit.",
+    sendTitle: "Not sent yet",
+    sendBody: "Tap the button, then tap Submit on the next page.",
     send: "Send to my clinic",
     sendCheck: "Did you tap Submit? If the form said it was submitted, you are done. If not, open it again.",
     sendAgain: "Open the form again",
+    sentTitle: "Sent!", sentBody: "Your clinic has this reading. No one is watching it live.",   // shown only after the form sends the person back to #sent
     connectOn: "This phone is now connected to the test form at {host}.", connectOff: "This phone is no longer connected to a form.",
     connectBad: "That form link did not work. Nothing was changed.",
     savedTitle: "Saved",
-    normalRange: "Normal range",
-    normalTop: "Top: {lowTop} to {normalTopMax}", normalBottom: "Bottom: {lowBottom} to {normalBottomMax}",
-    logSecond: "Log another reading",
+    normalRange: "Normal range:", normalNumbers: "{lowTop} to {normalTopMax} on top, {lowBottom} to {normalBottomMax} on the bottom",
+    done: "Done",
     deleteThis: "Typed it wrong? Delete it",
 
     readingsTitle: "My readings",
@@ -172,6 +188,7 @@ window.BP_SETTINGS = {
     doctorWho: "{name}, born {birth}",
     doctorTitle: "Home blood pressure",
     doctorNote: "Typed in by the patient from a home cuff.",
+    doctorCard: "Card {code}.",
     colDate: "Date", colTime: "Time", colBp: "Reading", colPulse: "Pulse",
 
     refillTitle: "Your refill email",
@@ -193,11 +210,11 @@ window.BP_SETTINGS = {
 
     /* Messages after saving. DRAFT: needs clinician review. */
     messages: {
-      normal:   { label: "In a healthy range", body: "Nice work checking. Keep logging your readings so your care team can see how you are doing." },
-      elevated: { label: "Just above normal", body: "This is a little above normal, but below {goalTop}. Keep logging your readings and show them at your next visit." },
-      above:    { label: "A little high", body: "This is above the common goal of below {goalTop} over {goalBottom}. One reading does not tell the whole story. Keep logging, and show your readings at your next visit." },
-      high:     { label: "High", call: true, note: "If you have chest pain, trouble breathing, weakness or trouble speaking, call 911 now.", body: "This is above the common goal of below {goalTop} over {goalBottom}. Sit and rest, and check again later today. If your readings stay this high, call the clinic to talk about it." },
-      wide:     { label: "Top is high, bottom is low", call: true, note: "If you faint, or have chest pain or trouble breathing, call 911 now.", body: "Your top number is above the common goal and your bottom number is low. Rest, and check again later today. If your readings stay like this, or you feel dizzy, call the clinic." },
+      normal:   { label: "In a healthy range", body: "Nice work checking. Keep logging your readings." },
+      elevated: { label: "Just above normal", body: "This is a little above normal. Keep logging, and show your readings at your next visit." },
+      above:    { label: "A little high", body: "One reading does not tell the whole story. Keep logging, and show your readings at your next visit." },
+      high:     { label: "High", call: true, note: "If you have chest pain, trouble breathing, weakness or trouble speaking, call 911 now.", body: "Sit and rest, and check again later today. If your readings stay this high, call the clinic." },
+      wide:     { label: "Top is high, bottom is low", call: true, note: "If you faint, or have chest pain or trouble breathing, call 911 now.", body: "Rest, and check again later today. If your readings stay like this, or you feel dizzy, call the clinic." },
       lowBottom:{ label: "Bottom number is a little low", body: "Many people feel fine at this level. If you feel dizzy or weak, sit down and call the clinic. Keep logging, and show your readings at your next visit." },
       pulse:    { label: "Check your pulse", call: true,
                   emergencyTitle: "Call 911 if you:", emergency: ["Faint or pass out", "Have chest pain", "Have trouble breathing"],

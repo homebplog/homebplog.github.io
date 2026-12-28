@@ -21,8 +21,9 @@ server.listen(0, async () => {
     p.on("pageerror", e => errors.push(e.message)); p.on("request", r => { if (!/^(http:\/\/localhost|data:|mailto:)/.test(r.url())) outside.push(r.url()); });
     if (init) await p.addInitScript(init);
     await p.goto(URL); await p.waitForSelector("#setup"); if (opt.firstTap) return p;
-    await p.fill("#su-name", "Test Person"); await p.fill("#su-birth", "01/31/1950"); await p.check("#agree"); await p.click("#setup .big"); await p.waitForSelector("#top"); return p;
+    await p.fill("#su-name", "Test Person"); await p.fill("#su-birth", "01/31/1950"); await p.check("#agree"); await p.click("#setup .big"); await ready(p); return p;
   };
+  const ready = async p => { await p.click(".how .big"); await p.waitForSelector("#top"); };
   const type = async (p, a, b, c = "") => { await p.fill("#top", String(a)); await p.fill("#bottom", String(b)); await p.fill("#pulse", String(c)); await p.click("#log .big"); };
   const main = p => p.innerText("main");
 
@@ -48,9 +49,9 @@ server.listen(0, async () => {
     await p.click("#setup .big"); assert(/check the box[^]*/.test(await main(p)) && /type a name/.test(await main(p))); assert.equal(await p.evaluate(() => document.activeElement.id), "su-name");
     await p.fill("#su-name", "x"); await p.check("#agree"); for (const d of ["02/31/1950", "01/01/2090", "1950", "13/01/1950"]) { await p.fill("#su-birth", d); await p.click("#setup .big"); assert(/like this/.test(await p.innerText("#su-birth-err")), d); }
     await p.fill("#su-birth", ""); await p.locator("#su-birth").pressSequentially("01311950"); assert.equal(await p.inputValue("#su-birth"), "01/31/1950"); await p.press("#su-birth", "Backspace"); assert.equal(await p.inputValue("#su-birth"), "01/31/195");
-    await p.fill("#su-name", "Test Person"); await p.fill("#su-birth", "01/31/1950"); await p.check("#agree"); await p.click("#setup .big"); await p.waitForSelector("#top"); assert(/card is ready/.test(await main(p)));
+    await p.fill("#su-name", "Test Person"); await p.fill("#su-birth", "01/31/1950"); await p.check("#agree"); await p.click("#setup .big"); await p.waitForSelector(".how"); assert(/card is ready[^]*Do not smoke[^]*Back against[^]*Rest for 5/.test(await main(p))); await ready(p);
     const again = await p.context().newPage(); await again.goto(URL); await again.waitForSelector("#top"); assert(!/card is ready/.test(await main(again)));
-    await again.evaluate(() => location.hash = "doctor"); await again.waitForSelector(".doc"); assert(/Test Person, born 01\/31\/1950/.test(await main(again))); await again.click("#reset"); await again.waitForSelector("#setup"); assert(!/Test Person/.test(await again.evaluate(() => JSON.stringify(localStorage)))); await again.fill("#su-name", "<i>A</i>"); await again.fill("#su-birth", "1/5/1950"); await again.check("#agree"); await again.click("#setup .big"); await again.waitForSelector("#top"); await again.evaluate(() => location.hash = "doctor"); await again.waitForSelector(".doc"); assert(/<i>A<\/i>, born/.test(await main(again))); await again.evaluate(() => location.hash = "setup"); await again.waitForTimeout(100); assert(await again.isVisible("#top"));
+    await again.evaluate(() => location.hash = "doctor"); await again.waitForSelector(".doc"); assert(/Test Person, born 01\/31\/1950/.test(await main(again))); await again.click("#reset"); await again.waitForSelector("#setup"); assert(!/Test Person/.test(await again.evaluate(() => JSON.stringify(localStorage)))); await again.fill("#su-name", "<i>A</i>"); await again.fill("#su-birth", "1/5/1950"); await again.check("#agree"); await again.click("#setup .big"); await ready(again); await again.evaluate(() => location.hash = "doctor"); await again.waitForSelector(".doc"); assert(/<i>A<\/i>, born/.test(await main(again))); await again.evaluate(() => location.hash = "setup"); await again.waitForTimeout(100); assert(await again.isVisible("#top"));
   });
 
   /* ---- test form connection (made-up link) ---- */
@@ -78,7 +79,38 @@ server.listen(0, async () => {
   test("empty boxes explain what is missing", async () => { const p = await open(); await p.click("#log .big"); assert.equal(await p.innerText("#top-err"), "Please fill in this number."); assert.equal(await p.evaluate(() => document.activeElement.id), "top"); });
   test("switched and equal numbers are caught", async () => { const p = await open(); for (const [a, b] of [[80, 120], [100, 100]]) { await type(p, a, b); assert(/bigger than/.test(await p.innerText("#formErr"))); } });
   test("obvious typos are caught", async () => { const p = await open(); await type(p, 12, 80); assert(/check this number/.test(await p.innerText("#top-err"))); await type(p, 999, 80); assert(/check this number/.test(await p.innerText("#top-err"))); });
-  test("letters are removed, keypad is numeric", async () => { const p = await open(); await p.locator("#top").pressSequentially("1a2b8"); assert.equal(await p.inputValue("#top"), "128"); assert.equal(await p.getAttribute("#top", "inputmode"), "numeric"); });
+  test("letters are removed, the phone's own keyboard stays closed", async () => { const p = await open(); await p.locator("#top").pressSequentially("1a2b8"); assert.equal(await p.inputValue("#top"), "128"); assert.equal(await p.getAttribute("#top", "inputmode"), "none"); });
+  const keys = async (p, s) => { for (const k of s) await p.click(`[data-key="${k}"]`); }, on = p => p.evaluate(() => document.querySelector(".field.on").dataset.field), go = async p => { await p.waitForTimeout(400); await p.click("#next"); };
+  test("big buttons: Next moves down, then becomes Save", async () => {
+    const p = await open(); assert.equal(await on(p), "top"); await keys(p, "1284"); assert.equal(await p.inputValue("#top"), "128"); await go(p); assert.equal(await on(p), "bottom"); await keys(p, "78"); assert.equal(await p.innerText("#next"), "Next"); await go(p); assert.equal(await on(p), "pulse"); assert.equal(await p.innerText("#next"), "Save"); await keys(p, "72"); await go(p); await p.waitForSelector(".msg"); assert(/128\/78[^]*Pulse 72/.test(await main(p)));
+    await p.click(".acts .big"); await p.waitForSelector("#top"); assert.equal(await p.inputValue("#top"), ""); assert.equal(await on(p), "top");
+  });
+  test("big buttons: any box can be tapped, in any order", async () => {
+    const p = await open(); await p.click(".f-bottom label"); assert.equal(await on(p), "bottom"); await keys(p, "79"); await p.click(".f-top"); assert.equal(await on(p), "top"); await p.click("[data-key=erase]"); await keys(p, "13"); await p.click("[data-key=erase]"); await keys(p, "18"); assert.equal(await p.inputValue("#top"), "118"); await p.click("#pulse"); await keys(p, "70"); await p.click(".f-top label"); assert.equal(await p.innerText("#next"), "Save"); await p.click("#next"); await p.waitForSelector(".m-normal"); assert(/118\/79/.test(await main(p)));
+  });
+  test("big buttons: a double tap on Next moves one box", async () => { const p = await open(); await keys(p, "128"); await p.dblclick("#next"); assert.equal(await on(p), "bottom"); assert.equal(await p.innerText("#bottom-err").catch(() => ""), ""); });
+  test("how-to link opens the steps and comes back", async () => { const p = await open(); await p.click(".howlink"); await p.waitForSelector(".how"); assert(!/card is ready/.test(await main(p))); assert.equal(await p.locator(".pic").count(), 2); await p.click(".back"); await p.waitForSelector("#top"); });
+
+  /* ---- one code per card ---- */
+  test("each card has its own code, comes back after clearing, and never mixes readings", async () => {
+    const p = await open(undefined, undefined, { firstTap: true }), tap = async c => { await p.goto("about:blank"); await p.goto(URL + c); await p.waitForSelector("#main *"); }, sign = async n => { await p.fill("#su-name", n); await p.fill("#su-birth", "01/31/1950"); await p.check("#agree"); await p.click("#setup .big"); await ready(p); }, doc = async () => { await p.evaluate(() => location.hash = "doctor"); await p.waitForSelector(".doc"); return main(p); };
+    await tap("#K7QM-4XPD"); assert(!p.url().includes("K7QM")); await sign("Ann"); await type(p, 111, 71); await p.waitForSelector(".msg"); assert(/Ann, born[^]*Card K7QM-4XPD[^]*111\/71/.test(await doc()));
+    await tap("#R3WN-8HTC"); assert(await p.isVisible("#setup")); await sign("Bob"); const b = await doc(); assert(/Bob[^]*Card R3WN-8HTC/.test(b) && !/111\/71/.test(b));
+    await tap("#K7QM-4XPD"); assert(await p.isVisible("#top")); assert(/Ann[^]*111\/71/.test(await doc()));
+    await tap(""); assert(/Card K7QM-4XPD/.test(await doc()));
+    await p.evaluate(f => location.hash = "connect=" + encodeURIComponent(f), "https://redcap.example.org/surveys/?s=FAKE&card_code=TEST-CODE&nm=Pat%20Test&dob=1950-01-31&a=128&b=78&c=72"); await p.waitForSelector("#top"); await type(p, 118, 76); await p.waitForSelector("#send"); assert(/card_code=K7QM-4XPD/.test(await p.getAttribute("#send", "href")));
+    await p.evaluate(() => localStorage.clear()); await tap("#K7QM-4XPD"); await sign("Anne"); assert(/Anne[^]*Card K7QM-4XPD/.test(await doc()));
+    await p.click("#reset"); await p.waitForSelector("#setup"); assert(!/Ann|Bob|K7QM/.test(await p.evaluate(() => JSON.stringify(localStorage))));
+  });
+  test("Sent shows only after the form sends the person back", async () => {
+    const p = await open(); await p.evaluate(f => location.hash = "connect=" + encodeURIComponent(f), "https://redcap.example.org/surveys/?s=FAKE&nm=Pat%20Test&dob=1950-01-31&a=128&b=78&c=72"); await p.waitForSelector("#top"); await type(p, 118, 76); await p.waitForSelector("#send"); assert(/Not sent yet/.test(await main(p)));
+    await p.evaluate(() => location.hash = "sent"); await p.waitForSelector("#top"); await p.evaluate(() => location.hash = "saved"); await p.waitForSelector("#send"); assert(!/Sent!/.test(await main(p)));
+    await p.context().route("https://redcap.example.org/**", x => x.fulfill({ contentType: "text/html", body: `<a href="${URL}#sent">Submit</a>` })); await p.waitForTimeout(700); const [f] = await Promise.all([p.context().waitForEvent("page"), p.click("#send")]); await f.click("a"); await f.waitForSelector(".sent"); assert(/Sent![^]*Your clinic has this reading/.test(await main(f))); assert.equal(await f.locator("#send").count(), 0); await p.reload(); await p.waitForSelector(".sent");
+  });
+  test("older phones: no newer language features, and pop-up boxes still work", async () => {
+    const src = ["app.js", "settings.js"].map(f => fs.readFileSync(path.join(root, f), "utf8")).join("\n"); assert(!/\?\.[a-zA-Z(\[]|\?\?|catch \{|\.at\(|hasOwn\(|replaceAll|structuredClone/.test(src));
+    const p = await open(undefined, () => { delete HTMLDialogElement.prototype.showModal; delete Array.prototype.at; delete Object.hasOwn; }); await type(p, 260, 140); await p.waitForSelector("dialog h2"); await p.waitForTimeout(700); await p.click("dialog .second"); assert(!await p.isVisible("dialog")); await p.click("#next"); await p.waitForTimeout(700); await p.click("dialog .big"); await p.waitForSelector(".m-veryHigh");
+  });
   test("extreme reading: asks, shows 911, can fix, can save", async () => {
     const p = await open(); await type(p, 260, 140); assert(/Is this right[^]*Call 911 now/.test(await p.innerText("dialog")));
     await p.click("dialog .second"); await p.waitForSelector("dialog", { state: "hidden" }); assert.equal(await p.inputValue("#top"), "260");
@@ -92,14 +124,14 @@ server.listen(0, async () => {
     const a = await open(), b = await a.context().newPage(); await b.goto(URL); await type(b, 121, 71); await b.waitForSelector(".msg"); await a.waitForFunction(() => /121\/71/.test(document.querySelector("#last").textContent));
     await type(a, 133, 77); await a.click('.msg [href="#readings"]'); await a.waitForSelector(".list"); const s = await a.innerText(".list"); assert(s.includes("121/71") && s.includes("133/77"));
   });
-  test("double tap on Save still shows the result", async () => { for (const w of [344, 390, 412]) { const p = await open([w, 844]); await p.fill("#top", "118"); await p.fill("#bottom", "76"); const q = await p.locator("#log .big").boundingBox(), x = q.x + q.width / 2, y = q.y + q.height / 2; await p.mouse.click(x, y); await p.waitForTimeout(150); await p.mouse.click(x, y); await p.waitForTimeout(300); assert.equal(await p.evaluate(() => location.hash), "#saved"); await p.context().close(); } });
+  test("double tap on Save still shows the result", async () => { for (const w of [344, 390, 412]) { const p = await open([w, 844]); await p.fill("#top", "118"); await p.fill("#bottom", "76"); await p.fill("#pulse", "70"); const q = await p.locator("#log .big").boundingBox(), x = q.x + q.width / 2, y = q.y + q.height / 2; await p.mouse.click(x, y); await p.waitForTimeout(150); await p.mouse.click(x, y); await p.waitForTimeout(300); assert.equal(await p.evaluate(() => location.hash), "#saved"); await p.context().close(); } });
   test("browser Back closes the question box", async () => { const p = await open(); await p.click('a[href="#readings"]'); await p.click(".homebtn"); await type(p, 230, 130); await p.waitForSelector("dialog[open]"); await p.goBack(); await p.waitForSelector(".v-readings"); assert(!await p.locator("dialog[open]").count()); });
   test("many flags: very high first, list and chart stay short", async () => {
     const p = await open(); await p.evaluate(() => { const s = JSON.parse(localStorage["bp-tap-demo"]); s.items = s.items.map((r, i) => i === 9 ? r : { ...r, top: 85, bottom: 48 }); localStorage["bp-tap-demo"] = JSON.stringify(s); }); await p.click('a[href="#readings"]'); await p.waitForSelector(".flags");
     assert.equal(await p.locator(".flags li").count(), 4); assert(/184\/104/.test(await p.innerText(".flags li"))); assert(/And 16 more/.test(await p.innerText(".flags"))); assert(await p.locator(".barflag").count() <= 3);
   });
   test("deleting from the list keeps your place", async () => { const p = await open(); await p.evaluate(() => location.hash = "readings"); await p.waitForSelector(".list li"); await p.locator(".list [data-del]").nth(14).click(); const y = await p.evaluate(() => scrollY); await p.click("dialog .big"); await p.waitForFunction(() => document.querySelectorAll(".list li").length === 19); assert(Math.abs(await p.evaluate(() => scrollY) - y) < 100); assert(await p.evaluate(() => document.activeElement.matches("[data-del]"))); });
-  test("changing a limit changes the words too", async () => { const p = await open(undefined, () => { let v; Object.defineProperty(window, "BP_SETTINGS", { get: () => v, set(x) { x.limits.goal.top = 135; v = x; } }); }); await type(p, 137, 70); await p.waitForSelector(".m-above"); assert(/below 135 over 80/.test(await main(p))); });
+  test("changing a limit changes the words too", async () => { const p = await open(undefined, () => { let v; Object.defineProperty(window, "BP_SETTINGS", { get: () => v, set(x) { x.limits.goal.top = 135; v = x; } }); }); await type(p, 137, 70); await p.waitForSelector(".m-above"); await p.click('.msg [href="#readings"]'); assert(/Dashed lines: 135 and 80/.test(await main(p))); });
   test("a broken settings file says so instead of a blank page", async () => { const c = await browser.newContext(), p = await c.newPage(); await p.route("**/settings.js", x => x.fulfill({ contentType: "text/javascript", body: "window.BP_SETTINGS = { oops" })); await p.goto(URL); assert(/could not load/.test(await p.innerText("body"))); });
 
   /* ---- history, delete, doctor view ---- */
@@ -121,14 +153,14 @@ server.listen(0, async () => {
   test("tapping a chart bar shows its numbers", async () => { const p = await open(); await p.click('a[href="#readings"]'); await p.locator(".bar .hit").nth(9).click(); assert(/184\/104/.test(await p.innerText("#chartSay"))); });
 
   /* ---- home, refill, reset ---- */
-  test("Home works from every screen", async () => { for (const h of ["readings", "doctor", "refill"]) for (const b of [".homebtn", ".clinic"]) { const p = await open(); await p.evaluate(h => location.hash = h, h); await p.waitForSelector(".v-" + h); await p.click(b); await p.waitForSelector("#top"); await p.context().close(); } });
+  test("Home works from every screen", async () => { for (const h of ["readings", "doctor", "refill", "howto"]) for (const b of [".homebtn", ".clinic"]) { const p = await open(); await p.evaluate(h => location.hash = h, h); await p.waitForSelector(".v-" + h); await p.click(b); await p.waitForSelector("#top"); await p.context().close(); } });
   test("refill opens a drafted email and a help screen", async () => {
     const p = await open(undefined, () => addEventListener("click", e => { const a = e.target.closest?.("[data-mail]"); if (a) { window.mail = a.href; e.preventDefault(); } }, true));
     await p.click(".refill"); await p.waitForSelector(".v-refill"); const m = await p.evaluate(() => window.mail);
     assert(m.startsWith("mailto:refills@example.com?subject=Refill%20request&body=")); const b = decodeURIComponent(m.split("body=")[1]);
     assert(b.includes("My name is (insert your name).") && b.includes("(insert your medicine)") && b.includes("\r\n")); assert(/Not for emergencies/.test(await main(p)));
   });
-  test("reset brings back the start", async () => { const p = await open(); await type(p, 118, 76); await p.waitForSelector(".msg"); await p.click("#reset"); await p.waitForSelector("#setup"); await p.fill("#su-name", "Test Person"); await p.fill("#su-birth", "01/31/1950"); await p.check("#agree"); await p.click("#setup .big"); await p.waitForSelector("#top"); assert(/135\/82/.test(await main(p))); await p.reload(); assert(/135\/82/.test(await main(p))); });
+  test("reset brings back the start", async () => { const p = await open(); await type(p, 118, 76); await p.waitForSelector(".msg"); await p.click("#reset"); await p.waitForSelector("#setup"); await p.fill("#su-name", "Test Person"); await p.fill("#su-birth", "01/31/1950"); await p.check("#agree"); await p.click("#setup .big"); await ready(p); assert(/135\/82/.test(await main(p))); await p.reload(); assert(/135\/82/.test(await main(p))); });
   for (const [name, init] of [["blocked", () => Object.defineProperty(window, "localStorage", { get() { throw new Error("no"); } })], ["full", () => { Storage.prototype.setItem = () => { throw new Error("full"); }; }], ["garbled", () => localStorage.setItem("bp-tap-demo", "{oops")]])
     test(`storage ${name}: page still works`, async () => { const p = await open(undefined, init); await type(p, 118, 76); await p.waitForSelector(".m-normal"); assert.equal(await p.isVisible("#storageNote"), name !== "garbled"); await p.click('.msg [href="#readings"]'); assert(/118\/76/.test(await p.innerText(".list li"))); });
 
@@ -143,15 +175,15 @@ server.listen(0, async () => {
       if (axe) { await p.evaluate(axe); (await p.evaluate(() => axe.run(document, { runOnly: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"] }))).violations.forEach(v => bad.push(`${s}: ${v.id} ${v.nodes[0].target}`)); }
       if (SHOTS) await p.screenshot({ path: `${SHOTS}/${size[0]}-${s}.png`, fullPage: true });
     };
-    await look("setup"); await p.click("#setup .big"); await look("setup-error"); await p.fill("#su-name", "Test Person"); await p.fill("#su-birth", "01/31/1950"); await p.check("#agree"); await p.click("#setup .big"); await p.waitForSelector("#top");
+    await look("setup"); await p.click("#setup .big"); await look("setup-error"); await p.fill("#su-name", "Test Person"); await p.fill("#su-birth", "01/31/1950"); await p.check("#agree"); await p.click("#setup .big"); await p.waitForSelector(".how"); await look("howto"); await ready(p);
     await look("home"); await p.click("#log .big"); await look("errors");
     for (const [a, b, s] of [[118, 74, "good"], [134, 84, "okay"], [150, 94, "bad"], [84, 56, "low"], [188, 122, "veryhigh"]]) { await type(p, a, b); await p.waitForSelector(".msg"); await look(s); await p.click(".homebtn"); await p.waitForSelector("#top"); }
     await type(p, 250, 140); await look("ask"); await p.click("dialog .second"); await p.evaluate(f => location.hash = "connect=" + encodeURIComponent(f), FORM); await p.waitForTimeout(100); await type(p, 118, 74); await p.waitForSelector("#send"); await look("send"); await p.click(".homebtn"); await p.waitForSelector("#top");
     for (const h of ["readings", "doctor", "refill"]) { await p.evaluate(h => location.hash = h, h); await p.waitForSelector(".v-" + h); await look(h); }
     assert(!bad.length, bad.join("\n"));
   }));
-  test("text at 200% does not run off the side", async () => { const p = await open([390, 844]); await p.addStyleTag({ content: "html{font-size:200%}" }); for (const h of ["", "readings", "doctor", "refill"]) { await p.evaluate(h => location.hash = h, h); await p.waitForTimeout(80); const o = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth); if (o > 0) throw new Error(`${h || "home"} by ${o}: ` + await p.evaluate(() => [...document.querySelectorAll("body *")].filter(e => e.getBoundingClientRect().right > innerWidth + 1).map(e => e.outerHTML.slice(0, 80)).slice(-3).join("\n"))); } });
-  test("right-to-left layout holds", async () => { const p = await open([390, 844]); await p.evaluate(() => document.documentElement.dir = "rtl"); for (const h of ["", "readings", "doctor", "refill"]) { await p.evaluate(h => location.hash = h, h); await p.waitForTimeout(80); const o = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth); assert(o <= 0, h + o); } });
+  test("text at 200% does not run off the side", async () => { const p = await open([390, 844]); await p.addStyleTag({ content: "html{font-size:200%}" }); for (const h of ["", "readings", "doctor", "refill", "howto"]) { await p.evaluate(h => location.hash = h, h); await p.waitForTimeout(80); const o = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth); if (o > 0) throw new Error(`${h || "home"} by ${o}: ` + await p.evaluate(() => [...document.querySelectorAll("body *")].filter(e => e.getBoundingClientRect().right > innerWidth + 1).map(e => e.outerHTML.slice(0, 80)).slice(-3).join("\n"))); } });
+  test("right-to-left layout holds", async () => { const p = await open([390, 844]); await p.evaluate(() => document.documentElement.dir = "rtl"); for (const h of ["", "readings", "doctor", "refill", "howto"]) { await p.evaluate(h => location.hash = h, h); await p.waitForTimeout(80); const o = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth); assert(o <= 0, h + o); } });
   // six at a time, then the check that depends on all of them
   await Promise.all(Array.from({ length: 6 }, async () => { while (queue.length) await runOne(queue.shift()); }));
   test("no script errors, nothing loaded from other sites", async () => { assert.deepEqual(errors, []); assert.deepEqual(outside, []); });
